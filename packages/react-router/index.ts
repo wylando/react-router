@@ -161,38 +161,27 @@ export {
 
 // Expose old RR DOM API
 export type {
-  BrowserRouterProps,
   DOMRouterOpts,
-  HashRouterProps,
-  HistoryRouterProps,
   LinkProps,
   NavLinkProps,
   NavLinkRenderProps,
   FetcherFormProps,
   FormProps,
-  ScrollRestorationProps,
   SetURLSearchParams,
   SubmitFunction,
   FetcherSubmitFunction,
   FetcherWithComponents,
 } from "./lib/dom/lib";
 export {
-  createBrowserRouter,
-  createHashRouter,
-  BrowserRouter,
-  HashRouter,
   Link,
-  HistoryRouter as unstable_HistoryRouter,
   NavLink,
   Form,
-  ScrollRestoration,
   useLinkClickHandler,
   useSearchParams,
   useSubmit,
   useFormAction,
   useFetcher,
   useFetchers,
-  useBeforeUnload,
   usePrompt as unstable_usePrompt,
   useViewTransitionState,
 } from "./lib/dom/lib";
@@ -204,96 +193,12 @@ export type {
   SubmitTarget,
 } from "./lib/dom/dom";
 export { createSearchParams } from "./lib/dom/dom";
-export type {
-  StaticRouterProps,
-  StaticRouterProviderProps,
-} from "./lib/dom/server";
-export {
-  createStaticHandler,
-  createStaticRouter,
-  StaticRouter,
-  StaticRouterProvider,
-} from "./lib/dom/server";
-export {
-  Meta,
-  Links,
-  Scripts,
-  PrefetchPageLinks,
-} from "./lib/dom/ssr/components";
-export type {
-  LinksProps,
-  ScriptsProps,
-  PrefetchBehavior,
-  DiscoverBehavior,
-} from "./lib/dom/ssr/components";
-export type { EntryContext } from "./lib/dom/ssr/entry";
-export type {
-  ClientActionFunction,
-  ClientActionFunctionArgs,
-  ClientLoaderFunction,
-  ClientLoaderFunctionArgs,
-  HeadersArgs,
-  HeadersFunction,
-  MetaArgs,
-  MetaDescriptor,
-  MetaFunction,
-  LinksFunction,
-} from "./lib/dom/ssr/routeModules";
-export type { ServerRouterProps } from "./lib/dom/ssr/server";
-export { ServerRouter } from "./lib/dom/ssr/server";
-export type { RoutesTestStubProps } from "./lib/dom/ssr/routes-test-stub";
-export { createRoutesStub } from "./lib/dom/ssr/routes-test-stub";
-
-// Expose old @remix-run/server-runtime API, minus duplicate APIs
-export { createCookie, isCookie } from "./lib/server-runtime/cookies";
-
-export { createRequestHandler } from "./lib/server-runtime/server";
-export {
-  createSession,
-  createSessionStorage,
-  isSession,
-} from "./lib/server-runtime/sessions";
-export { createCookieSessionStorage } from "./lib/server-runtime/sessions/cookieStorage";
-export { createMemorySessionStorage } from "./lib/server-runtime/sessions/memoryStorage";
-export { setDevServerHooks as unstable_setDevServerHooks } from "./lib/server-runtime/dev";
-
-export type { IsCookieFunction } from "./lib/server-runtime/cookies";
-export type { CreateRequestHandlerFunction } from "./lib/server-runtime/server";
-export type { IsSessionFunction } from "./lib/server-runtime/sessions";
-
-export type {
-  HandleDataRequestFunction,
-  HandleDocumentRequestFunction,
-  HandleErrorFunction,
-  ServerBuild,
-  ServerEntryModule,
-} from "./lib/server-runtime/build";
-
-export type {
-  Cookie,
-  CookieOptions,
-  CookieParseOptions,
-  CookieSerializeOptions,
-  CookieSignatureOptions,
-} from "./lib/server-runtime/cookies";
-
-export type { AppLoadContext } from "./lib/server-runtime/data";
 
 export type {
   PageLinkDescriptor,
   HtmlLinkDescriptor,
   LinkDescriptor,
 } from "./lib/router/links";
-
-export type { RequestHandler } from "./lib/server-runtime/server";
-
-export type {
-  Session,
-  SessionData,
-  SessionIdStorageStrategy,
-  SessionStorage,
-  FlashSessionData,
-} from "./lib/server-runtime/sessions";
 
 export type {
   Future,
@@ -302,42 +207,6 @@ export type {
 export type { unstable_SerializesTo } from "./lib/types/serializes-to.ts";
 export type { Register } from "./lib/types/register";
 export { href } from "./lib/href";
-
-// RSC
-export type {
-  BrowserCreateFromReadableStreamFunction as unstable_BrowserCreateFromReadableStreamFunction,
-  EncodeReplyFunction as unstable_EncodeReplyFunction,
-  RSCHydratedRouterProps as unstable_RSCHydratedRouterProps,
-} from "./lib/rsc/browser";
-export type {
-  SSRCreateFromReadableStreamFunction as unstable_SSRCreateFromReadableStreamFunction,
-  RSCStaticRouterProps as unstable_RSCStaticRouterProps,
-} from "./lib/rsc/server.ssr";
-export {
-  routeRSCServerRequest as unstable_routeRSCServerRequest,
-  RSCStaticRouter as unstable_RSCStaticRouter,
-} from "./lib/rsc/server.ssr";
-export { RSCDefaultRootErrorBoundary as UNSAFE_RSCDefaultRootErrorBoundary } from "./lib/rsc/errorBoundaries";
-
-// Re-export of RSC types
-import type { getRequest, matchRSCServerRequest } from "./lib/rsc/server.rsc";
-export declare const unstable_getRequest: typeof getRequest;
-export declare const unstable_matchRSCServerRequest: typeof matchRSCServerRequest;
-
-export type {
-  DecodeActionFunction as unstable_DecodeActionFunction,
-  DecodeFormStateFunction as unstable_DecodeFormStateFunction,
-  DecodeReplyFunction as unstable_DecodeReplyFunction,
-  LoadServerActionFunction as unstable_LoadServerActionFunction,
-  RSCManifestPayload as unstable_RSCManifestPayload,
-  RSCMatch as unstable_RSCMatch,
-  RSCPayload as unstable_RSCPayload,
-  RSCRenderPayload as unstable_RSCRenderPayload,
-  RSCRouteManifest as unstable_RSCRouteManifest,
-  RSCRouteMatch as unstable_RSCRouteMatch,
-  RSCRouteConfigEntry as unstable_RSCRouteConfigEntry,
-  RSCRouteConfig as unstable_RSCRouteConfig,
-} from "./lib/rsc/server.rsc";
 
 ///////////////////////////////////////////////////////////////////////////////
 // DANGER! PLEASE READ ME!
@@ -355,8 +224,6 @@ export type {
 /** @internal */
 export {
   createMemoryHistory as UNSAFE_createMemoryHistory,
-  createBrowserHistory as UNSAFE_createBrowserHistory,
-  createHashHistory as UNSAFE_createHashHistory,
   invariant as UNSAFE_invariant,
 } from "./lib/router/history";
 
@@ -388,49 +255,3 @@ export {
   WithErrorBoundaryProps as UNSAFE_WithErrorBoundaryProps,
   withErrorBoundaryProps as UNSAFE_withErrorBoundaryProps,
 } from "./lib/components";
-
-/** @internal */
-export { FrameworkContext as UNSAFE_FrameworkContext } from "./lib/dom/ssr/components";
-
-/** @internal */
-export type { AssetsManifest as UNSAFE_AssetsManifest } from "./lib/dom/ssr/entry";
-
-/** @internal */
-export { deserializeErrors as UNSAFE_deserializeErrors } from "./lib/dom/ssr/errors";
-
-/** @internal */
-export { RemixErrorBoundary as UNSAFE_RemixErrorBoundary } from "./lib/dom/ssr/errorBoundaries";
-
-/** @internal */
-export {
-  getPatchRoutesOnNavigationFunction as UNSAFE_getPatchRoutesOnNavigationFunction,
-  useFogOFWarDiscovery as UNSAFE_useFogOFWarDiscovery,
-} from "./lib/dom/ssr/fog-of-war";
-
-/** @internal */
-export { getHydrationData as UNSAFE_getHydrationData } from "./lib/dom/ssr/hydration";
-
-/** @internal */
-export type { RouteModules as UNSAFE_RouteModules } from "./lib/dom/ssr/routeModules";
-
-/** @internal */
-export {
-  createClientRoutes as UNSAFE_createClientRoutes,
-  createClientRoutesWithHMRRevalidationOptOut as UNSAFE_createClientRoutesWithHMRRevalidationOptOut,
-  shouldHydrateRouteLoader as UNSAFE_shouldHydrateRouteLoader,
-} from "./lib/dom/ssr/routes";
-
-/** @internal */
-export { getTurboStreamSingleFetchDataStrategy as UNSAFE_getTurboStreamSingleFetchDataStrategy } from "./lib/dom/ssr/single-fetch";
-
-/** @internal */
-export {
-  decodeViaTurboStream as UNSAFE_decodeViaTurboStream,
-  SingleFetchRedirectSymbol as UNSAFE_SingleFetchRedirectSymbol,
-} from "./lib/dom/ssr/single-fetch";
-
-/** @internal */
-export { ServerMode as UNSAFE_ServerMode } from "./lib/server-runtime/mode";
-
-/** @internal */
-export { useScrollRestoration as UNSAFE_useScrollRestoration } from "./lib/dom/lib";

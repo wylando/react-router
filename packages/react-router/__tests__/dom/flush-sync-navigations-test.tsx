@@ -2,18 +2,16 @@ import * as React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 import {
-  createBrowserRouter,
+  createMemoryRouter,
   useNavigate,
   useSubmit,
   useFetcher,
 } from "../../index";
 import { RouterProvider } from "../../lib/dom-export/dom-router-provider";
-import getWindow from "../utils/getWindow";
 
 describe("flushSync", () => {
   it("wraps useNavigate updates in flushSync when specified", async () => {
-    let router = createBrowserRouter(
-      [
+    let router = createMemoryRouter([
         {
           path: "/",
           Component() {
@@ -40,11 +38,7 @@ describe("flushSync", () => {
             );
           },
         },
-      ],
-      {
-        window: getWindow("/"),
-      },
-    );
+    ]);
     render(<RouterProvider router={router} />);
 
     // This isn't the best way to test this but it seems that startTransition is
@@ -74,8 +68,7 @@ describe("flushSync", () => {
   });
 
   it("wraps useSubmit updates in flushSync when specified", async () => {
-    let router = createBrowserRouter(
-      [
+    let router = createMemoryRouter([
         {
           path: "/",
           action: () => null,
@@ -114,11 +107,7 @@ describe("flushSync", () => {
             );
           },
         },
-      ],
-      {
-        window: getWindow("/"),
-      },
-    );
+    ]);
     render(<RouterProvider router={router} />);
 
     // This isn't the best way to test this but it seems that startTransition is
@@ -143,8 +132,7 @@ describe("flushSync", () => {
   });
 
   it("wraps fetcher.load updates in flushSync when specified", async () => {
-    let router = createBrowserRouter(
-      [
+    let router = createMemoryRouter([
         {
           path: "/",
           Component() {
@@ -174,11 +162,7 @@ describe("flushSync", () => {
             return "LOADER";
           },
         },
-      ],
-      {
-        window: getWindow("/"),
-      },
-    );
+    ]);
     render(<RouterProvider router={router} />);
 
     // This isn't the best way to test this but it seems that startTransition is
@@ -203,8 +187,7 @@ describe("flushSync", () => {
   });
 
   it("wraps fetcher.submit updates in flushSync when specified", async () => {
-    let router = createBrowserRouter(
-      [
+    let router = createMemoryRouter([
         {
           path: "/",
           action: () => "ACTION",
@@ -237,11 +220,7 @@ describe("flushSync", () => {
             );
           },
         },
-      ],
-      {
-        window: getWindow("/"),
-      },
-    );
+    ]);
     render(<RouterProvider router={router} />);
 
     // This isn't the best way to test this but it seems that startTransition is

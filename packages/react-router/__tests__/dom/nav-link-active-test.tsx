@@ -3,17 +3,15 @@ import "@testing-library/jest-dom";
 import * as React from "react";
 import * as TestRenderer from "react-test-renderer";
 import {
-  BrowserRouter,
   MemoryRouter,
   Routes,
   Route,
   RouterProvider,
   NavLink,
   Outlet,
-  createBrowserRouter,
+  createMemoryRouter,
   createRoutesFromElements,
 } from "../../index";
-import getWindow from "../utils/getWindow";
 
 describe("NavLink", () => {
   describe("when it does not match", () => {
@@ -222,7 +220,7 @@ describe("NavLink", () => {
 
       TestRenderer.act(() => {
         renderer = TestRenderer.create(
-          <BrowserRouter window={getWindow("/users/matt brophy")}>
+          <MemoryRouter initialEntries={["/users/matt brophy"]}>
             <Routes>
               <Route
                 path="/users/:name"
@@ -235,7 +233,7 @@ describe("NavLink", () => {
                 }
               />
             </Routes>
-          </BrowserRouter>,
+          </MemoryRouter>,
         );
       });
 
@@ -659,7 +657,7 @@ describe("NavLink", () => {
 describe("NavLink using a data router", () => {
   it("applies the default 'active'/'pending' classNames to the underlying <a>", async () => {
     let dfd = createDeferred();
-    let router = createBrowserRouter(
+    let router = createMemoryRouter(
       createRoutesFromElements(
         <Route path="/" element={<Layout />}>
           <Route path="foo" element={<p>Foo page</p>} />
@@ -671,7 +669,7 @@ describe("NavLink using a data router", () => {
         </Route>,
       ),
       {
-        window: getWindow("/foo"),
+        initialEntries: ["/foo"],
       },
     );
     render(<RouterProvider router={router} />);
@@ -698,7 +696,7 @@ describe("NavLink using a data router", () => {
 
   it("applies its className correctly when provided as a function", async () => {
     let dfd = createDeferred();
-    let router = createBrowserRouter(
+    let router = createMemoryRouter(
       createRoutesFromElements(
         <Route path="/" element={<Layout />}>
           <Route path="foo" element={<p>Foo page</p>} />
@@ -710,7 +708,7 @@ describe("NavLink using a data router", () => {
         </Route>,
       ),
       {
-        window: getWindow("/foo"),
+        initialEntries: ["/foo"],
       },
     );
     render(<RouterProvider router={router} />);
@@ -753,7 +751,7 @@ describe("NavLink using a data router", () => {
 
   it("applies its style correctly when provided as a function", async () => {
     let dfd = createDeferred();
-    let router = createBrowserRouter(
+    let router = createMemoryRouter(
       createRoutesFromElements(
         <Route path="/" element={<Layout />}>
           <Route path="foo" element={<p>Foo page</p>} />
@@ -765,7 +763,7 @@ describe("NavLink using a data router", () => {
         </Route>,
       ),
       {
-        window: getWindow("/foo"),
+        initialEntries: ["/foo"],
       },
     );
     render(<RouterProvider router={router} />);
@@ -808,7 +806,7 @@ describe("NavLink using a data router", () => {
 
   it("applies its children correctly when provided as a function", async () => {
     let dfd = createDeferred();
-    let router = createBrowserRouter(
+    let router = createMemoryRouter(
       createRoutesFromElements(
         <Route path="/" element={<Layout />}>
           <Route path="foo" element={<p>Foo page</p>} />
@@ -820,7 +818,7 @@ describe("NavLink using a data router", () => {
         </Route>,
       ),
       {
-        window: getWindow("/foo"),
+        initialEntries: ["/foo"],
       },
     );
     render(<RouterProvider router={router} />);
@@ -856,7 +854,7 @@ describe("NavLink using a data router", () => {
 
   it("does not apply during transitions to non-matching locations", async () => {
     let dfd = createDeferred();
-    let router = createBrowserRouter(
+    let router = createMemoryRouter(
       createRoutesFromElements(
         <Route path="/" element={<Layout />}>
           <Route path="foo" element={<p>Foo page</p>} />
@@ -869,7 +867,7 @@ describe("NavLink using a data router", () => {
         </Route>,
       ),
       {
-        window: getWindow("/foo"),
+        initialEntries: ["/foo"],
       },
     );
     render(<RouterProvider router={router} />);
@@ -898,7 +896,7 @@ describe("NavLink using a data router", () => {
   it("applies the default 'active'/'pending' classNames when the url has encoded characters", async () => {
     let barDfd = createDeferred();
     let bazDfd = createDeferred();
-    let router = createBrowserRouter(
+    let router = createMemoryRouter(
       createRoutesFromElements(
         <Route path="/" element={<Layout />}>
           <Route path="foo" element={<p>Foo page</p>} />
@@ -915,7 +913,7 @@ describe("NavLink using a data router", () => {
         </Route>,
       ),
       {
-        window: getWindow("/foo"),
+        initialEntries: ["/foo"],
       },
     );
     render(<RouterProvider router={router} />);
@@ -955,7 +953,7 @@ describe("NavLink using a data router", () => {
 
   it("applies the default 'active'/'pending' classNames when a basename is used", async () => {
     let dfd = createDeferred();
-    let router = createBrowserRouter(
+    let router = createMemoryRouter(
       createRoutesFromElements(
         <Route path="/" element={<Layout />}>
           <Route path="foo" element={<p>Foo page</p>} />
@@ -967,7 +965,7 @@ describe("NavLink using a data router", () => {
         </Route>,
       ),
       {
-        window: getWindow("/base/foo"),
+        initialEntries: ["/base/foo"],
         basename: "/base",
       },
     );

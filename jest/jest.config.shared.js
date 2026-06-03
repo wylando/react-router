@@ -14,9 +14,9 @@ module.exports = {
     "@react-router/node$": "<rootDir>/../react-router-node/index.ts",
     "@react-router/serve$": "<rootDir>/../react-router-serve/index.ts",
     "^react-router$": "<rootDir>/../react-router/index.ts",
-    "^@web3-storage/multipart-parser$": require.resolve(
-      "@web3-storage/multipart-parser",
-    ),
+    "^react-router/dom$": "<rootDir>/../react-router/dom-export.ts",
+    "^@tight/memory-router$": "<rootDir>/../react-router/index.ts",
+    "^@tight/memory-router/dom$": "<rootDir>/../react-router/dom-export.ts",
   },
   modulePathIgnorePatterns: ignorePatterns,
   testMatch: ["<rootDir>/**/*-test.[jt]s?(x)"],

@@ -1,6 +1,5 @@
-import { createBrowserRouter } from "../../lib/dom/lib";
+import { createMemoryRouter } from "../../lib/components";
 import type { HydrationState } from "../../lib/router/router";
-import getWindow from "../utils/getWindow";
 import { cleanup, setup } from "./utils/data-router-setup";
 import { createFormData } from "./utils/utils";
 
@@ -434,7 +433,7 @@ describe("navigations", () => {
     });
 
     it("does not use fog of war partial matches for hash change only navigations", async () => {
-      let router = createBrowserRouter(
+      let router = createMemoryRouter(
         [
           {
             path: "/",
@@ -446,7 +445,7 @@ describe("navigations", () => {
           },
         ],
         {
-          window: getWindow("/"),
+          initialEntries: ["/"],
           // This is what enables the partialMatches logic
           patchRoutesOnNavigation: () => {},
         },

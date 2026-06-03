@@ -1,40 +1,34 @@
 import * as React from "react";
 import { render, fireEvent, screen, waitFor } from "@testing-library/react";
 import "@testing-library/jest-dom";
-import { RouterProvider, createBrowserRouter, useFetcher } from "../../index";
-import getWindow from "../utils/getWindow";
+import { RouterProvider, createMemoryRouter, useFetcher } from "../../index";
 
 describe("fetcher.submit with tagName property", () => {
   it("should handle plain object with tagName property", async () => {
     let actionSpy = jest.fn();
     actionSpy.mockReturnValue({ ok: true });
 
-    let router = createBrowserRouter(
-      [
-        {
-          path: "/",
-          action: actionSpy,
-          Component() {
-            let fetcher = useFetcher();
-            return (
-              <button
-                onClick={() =>
-                  fetcher.submit(
-                    { tagName: "div", data: "test" },
-                    { method: "post" },
-                  )
-                }
-              >
-                Submit
-              </button>
-            );
-          },
-        },
-      ],
+    let router = createMemoryRouter([
       {
-        window: getWindow("/"),
+        path: "/",
+        action: actionSpy,
+        Component() {
+          let fetcher = useFetcher();
+          return (
+            <button
+              onClick={() =>
+                fetcher.submit(
+                  { tagName: "div", data: "test" },
+                  { method: "post" },
+                )
+              }
+            >
+              Submit
+            </button>
+          );
+        },
       },
-    );
+    ]);
 
     render(<RouterProvider router={router} />);
     fireEvent.click(screen.getByText("Submit"));
@@ -49,37 +43,32 @@ describe("fetcher.submit with tagName property", () => {
     let actionSpy = jest.fn();
     actionSpy.mockReturnValue({ ok: true });
 
-    let router = createBrowserRouter(
-      [
-        {
-          path: "/",
-          action: actionSpy,
-          Component() {
-            let fetcher = useFetcher();
-            return (
-              <button
-                onClick={() =>
-                  fetcher.submit(
-                    {
-                      tagName: "button",
-                      className: "test-class",
-                      id: "test-id",
-                      value: "test-value",
-                    },
-                    { method: "post" },
-                  )
-                }
-              >
-                Submit
-              </button>
-            );
-          },
-        },
-      ],
+    let router = createMemoryRouter([
       {
-        window: getWindow("/"),
+        path: "/",
+        action: actionSpy,
+        Component() {
+          let fetcher = useFetcher();
+          return (
+            <button
+              onClick={() =>
+                fetcher.submit(
+                  {
+                    tagName: "button",
+                    className: "test-class",
+                    id: "test-id",
+                    value: "test-value",
+                  },
+                  { method: "post" },
+                )
+              }
+            >
+              Submit
+            </button>
+          );
+        },
       },
-    );
+    ]);
 
     render(<RouterProvider router={router} />);
     fireEvent.click(screen.getByText("Submit"));

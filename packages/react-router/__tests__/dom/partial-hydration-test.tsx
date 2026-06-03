@@ -5,13 +5,10 @@ import type { LoaderFunction } from "../../index";
 import {
   Outlet,
   RouterProvider as ReactRouter_RouterProvider,
-  createBrowserRouter,
-  createHashRouter,
   createMemoryRouter,
   useLoaderData,
   useRouteError,
 } from "../../index";
-import { RouterProvider as ReactRouterDom_RouterProvider } from "../../dom-export";
 
 import getHtml from "../utils/getHtml";
 import { createDeferred, tick } from "../router/utils/utils";
@@ -19,14 +16,6 @@ import { createDeferred, tick } from "../router/utils/utils";
 let didAssertMissingHydrateFallback = false;
 
 describe("Partial Hydration Behavior", () => {
-  describe("createBrowserRouter", () => {
-    testPartialHydration(createBrowserRouter, ReactRouterDom_RouterProvider);
-  });
-
-  describe("createHashRouter", () => {
-    testPartialHydration(createHashRouter, ReactRouterDom_RouterProvider);
-  });
-
   describe("createMemoryRouter", () => {
     testPartialHydration(createMemoryRouter, ReactRouter_RouterProvider);
 
@@ -304,13 +293,8 @@ describe("Partial Hydration Behavior", () => {
 });
 
 function testPartialHydration(
-  createTestRouter:
-    | typeof createBrowserRouter
-    | typeof createHashRouter
-    | typeof createMemoryRouter,
-  RouterProvider:
-    | typeof ReactRouterDom_RouterProvider
-    | typeof ReactRouter_RouterProvider,
+  createTestRouter: typeof createMemoryRouter,
+  RouterProvider: typeof ReactRouter_RouterProvider,
 ) {
   let consoleWarn: jest.SpyInstance;
 

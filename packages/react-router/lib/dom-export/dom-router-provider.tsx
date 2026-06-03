@@ -1,8 +1,8 @@
 import * as React from "react";
 import * as ReactDOM from "react-dom";
 
-import type { RouterProviderProps as BaseRouterProviderProps } from "react-router";
-import { RouterProvider as BaseRouterProvider } from "react-router";
+import type { RouterProviderProps as BaseRouterProviderProps } from "../../index";
+import { RouterProvider as BaseRouterProvider } from "../../index";
 
 export type RouterProviderProps = Omit<BaseRouterProviderProps, "flushSync">;
 

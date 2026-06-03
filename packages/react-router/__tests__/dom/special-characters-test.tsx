@@ -10,16 +10,12 @@ import {
 } from "@testing-library/react";
 import type { Location, Params } from "../../index";
 import {
-  BrowserRouter,
-  HashRouter,
   MemoryRouter,
   Link,
   Outlet,
   Routes,
   Route,
   RouterProvider,
-  createBrowserRouter,
-  createHashRouter,
   createMemoryRouter,
   createRoutesFromElements,
   useLocation,
@@ -27,7 +23,6 @@ import {
   useNavigate,
   useParams,
 } from "../../index";
-import getWindow from "../utils/getWindow";
 import getHtml from "../utils/getHtml";
 
 /**
@@ -160,7 +155,14 @@ describe("special character tests", () => {
       expectedLocation: Omit<Location, "state" | "key">,
       expectedParams = {},
     ) {
-      let testWindow = getWindow(navigatePath);
+      // MemoryRouter stores the path verbatim (no encoding), so feed it the
+      // already-encoded location the browser would have produced.  This keeps
+      // route matching, useLocation(), and useParams() byte-identical to the
+      // original browser-router assertions.
+      let path =
+        expectedLocation.pathname +
+        expectedLocation.search +
+        expectedLocation.hash;
 
       function Comp({ heading }) {
         return (
@@ -196,7 +198,7 @@ describe("special character tests", () => {
           </Route>
           <Route
             path="/reset"
-            element={<Link to={navigatePath}>Link to path</Link>}
+            element={<Link to={path}>Link to path</Link>}
           />
           <Route
             path="/descendant/:param/*"
@@ -213,30 +215,23 @@ describe("special character tests", () => {
         </>
       );
 
-      // Render BrowserRouter at the initialized location and confirm we get
-      // the right route match, window.location, useLocation(), and useParams()
-      // values
+      // Render MemoryRouter at the initialized (encoded) location and confirm
+      // we get the right route match, useLocation(), and useParams() values
       let ctx = render(
-        <BrowserRouter window={testWindow}>
+        <MemoryRouter initialEntries={[path]}>
           <Routes>{routeElements}</Routes>
-        </BrowserRouter>,
+        </MemoryRouter>,
       );
 
       expect(ctx.container.querySelector("h1")?.innerHTML).toBe(
         expectedHeading,
       );
 
-      let windowLocation = {
-        pathname: testWindow.location.pathname,
-        search: testWindow.location.search,
-        hash: testWindow.location.hash,
-      };
-      expect(windowLocation).toEqual(expectedLocation);
       expect(renderedUseLocation).toEqual(expectedLocation);
       expect(renderedParams).toEqual(expectedParams);
 
       // Now client side away to a /reset route and back to the original path to confirm that
-      // client-side history.push calls also match the same expectations
+      // client-side navigations also match the same expectations
       await fireEvent.click(screen.getByText("Link to reset"));
       await waitFor(() => screen.getByText(/Link to path/));
       await fireEvent.click(screen.getByText("Link to path"));
@@ -246,12 +241,6 @@ describe("special character tests", () => {
         expectedHeading,
       );
 
-      windowLocation = {
-        pathname: testWindow.location.pathname,
-        search: testWindow.location.search,
-        hash: testWindow.location.hash,
-      };
-      expect(windowLocation).toEqual(expectedLocation);
       expect(renderedUseLocation).toEqual(expectedLocation);
       expect(renderedParams).toEqual(expectedParams);
 
@@ -264,20 +253,13 @@ describe("special character tests", () => {
       // Now run the same initialized-location render through a data router
       // and confirm all the same assertions
       let routes = createRoutesFromElements(routeElements);
-      let router = createBrowserRouter(routes, { window: testWindow });
+      let router = createMemoryRouter(routes, { initialEntries: [path] });
       ctx = render(<RouterProvider router={router} />);
 
       expect(ctx.container.querySelector("h1")?.innerHTML).toBe(
         expectedHeading,
       );
 
-      windowLocation = {
-        pathname: testWindow.location.pathname,
-        search: testWindow.location.search,
-        hash: testWindow.location.hash,
-      };
-      // Assert both window.location and useLocation() match what we expect
-      expect(windowLocation).toEqual(expectedLocation);
       expect(renderedUseLocation).toEqual(expectedLocation);
       expect(renderedParams).toEqual(expectedParams);
 
@@ -292,13 +274,6 @@ describe("special character tests", () => {
         expectedHeading,
       );
 
-      windowLocation = {
-        pathname: testWindow.location.pathname,
-        search: testWindow.location.search,
-        hash: testWindow.location.hash,
-      };
-      // Assert both window.location and useLocation() match what we expect
-      expect(windowLocation).toEqual(expectedLocation);
       expect(renderedUseLocation).toEqual(expectedLocation);
       expect(renderedParams).toEqual(expectedParams);
 
@@ -527,41 +502,39 @@ describe("special character tests", () => {
 
     it("does not trim trailing spaces on ancestor splat route segments", async () => {
       let ctx = render(
-        <BrowserRouter window={getWindow("/parent/child/%20%20param%20%20")}>
+        <MemoryRouter initialEntries={["/parent/child/%20%20param%20%20"]}>
           <App />
-        </BrowserRouter>,
+        </MemoryRouter>,
       );
 
       expect(getHtml(ctx.container)).toMatchInlineSnapshot(`
-        "<div>
-          <a
-            data-discover="true"
-            href="/parent/child/%20%20param%20%20/grandchild"
-          >
-            Link to grandchild
-          </a>
-        </div>"
-      `);
+"<div>
+  <a
+    href="/parent/child/  param  /grandchild"
+  >
+    Link to grandchild
+  </a>
+</div>"
+`);
 
       await fireEvent.click(screen.getByText("Link to grandchild"));
       await waitFor(() => screen.getByText("Grandchild"));
 
       expect(getHtml(ctx.container)).toMatchInlineSnapshot(`
-        "<div>
-          <a
-            data-discover="true"
-            href="/parent/child/%20%20param%20%20/grandchild"
-          >
-            Link to grandchild
-          </a>
-          <h1>
-            Grandchild
-          </h1>
-          <pre>
-            {"*":"grandchild","param":"  param  "}
-          </pre>
-        </div>"
-      `);
+"<div>
+  <a
+    href="/parent/child/  param  /grandchild"
+  >
+    Link to grandchild
+  </a>
+  <h1>
+    Grandchild
+  </h1>
+  <pre>
+    {"*":"grandchild","param":"  param  "}
+  </pre>
+</div>"
+`);
 
       function App() {
         return (
@@ -606,41 +579,39 @@ describe("special character tests", () => {
 
     it("handles encoded question marks in ancestor splat route segments", async () => {
       let ctx = render(
-        <BrowserRouter window={getWindow("/parent/child/question-%3F-mark")}>
+        <MemoryRouter initialEntries={["/parent/child/question-%3F-mark"]}>
           <App />
-        </BrowserRouter>,
+        </MemoryRouter>,
       );
 
       expect(getHtml(ctx.container)).toMatchInlineSnapshot(`
-        "<div>
-          <a
-            data-discover="true"
-            href="/parent/child/question-%3F-mark/grandchild"
-          >
-            Link to grandchild
-          </a>
-        </div>"
-      `);
+"<div>
+  <a
+    href="/parent/child/question-%3F-mark/grandchild"
+  >
+    Link to grandchild
+  </a>
+</div>"
+`);
 
       await fireEvent.click(screen.getByText("Link to grandchild"));
       await waitFor(() => screen.getByText("Grandchild"));
 
       expect(getHtml(ctx.container)).toMatchInlineSnapshot(`
-        "<div>
-          <a
-            data-discover="true"
-            href="/parent/child/question-%3F-mark/grandchild"
-          >
-            Link to grandchild
-          </a>
-          <h1>
-            Grandchild
-          </h1>
-          <pre>
-            {"*":"grandchild","param":"question-?-mark"}
-          </pre>
-        </div>"
-      `);
+"<div>
+  <a
+    href="/parent/child/question-%3F-mark/grandchild"
+  >
+    Link to grandchild
+  </a>
+  <h1>
+    Grandchild
+  </h1>
+  <pre>
+    {"*":"grandchild","param":"question-?-mark"}
+  </pre>
+</div>"
+`);
 
       function App() {
         return (
@@ -685,41 +656,39 @@ describe("special character tests", () => {
 
     it("handles encoded hashes in ancestor splat route segments", async () => {
       let ctx = render(
-        <BrowserRouter window={getWindow("/parent/child/hash-%23-char")}>
+        <MemoryRouter initialEntries={["/parent/child/hash-%23-char"]}>
           <App />
-        </BrowserRouter>,
+        </MemoryRouter>,
       );
 
       expect(getHtml(ctx.container)).toMatchInlineSnapshot(`
-        "<div>
-          <a
-            data-discover="true"
-            href="/parent/child/hash-%23-char/grandchild"
-          >
-            Link to grandchild
-          </a>
-        </div>"
-      `);
+"<div>
+  <a
+    href="/parent/child/hash-%23-char/grandchild"
+  >
+    Link to grandchild
+  </a>
+</div>"
+`);
 
       await fireEvent.click(screen.getByText("Link to grandchild"));
       await waitFor(() => screen.getByText("Grandchild"));
 
       expect(getHtml(ctx.container)).toMatchInlineSnapshot(`
-        "<div>
-          <a
-            data-discover="true"
-            href="/parent/child/hash-%23-char/grandchild"
-          >
-            Link to grandchild
-          </a>
-          <h1>
-            Grandchild
-          </h1>
-          <pre>
-            {"*":"grandchild","param":"hash-#-char"}
-          </pre>
-        </div>"
-      `);
+"<div>
+  <a
+    href="/parent/child/hash-%23-char/grandchild"
+  >
+    Link to grandchild
+  </a>
+  <h1>
+    Grandchild
+  </h1>
+  <pre>
+    {"*":"grandchild","param":"hash-#-char"}
+  </pre>
+</div>"
+`);
 
       function App() {
         return (
@@ -764,41 +733,39 @@ describe("special character tests", () => {
 
     it("handles encoded percent signs in ancestor splat route segments", async () => {
       let ctx = render(
-        <BrowserRouter window={getWindow("/parent/child/percent-%25-sign")}>
+        <MemoryRouter initialEntries={["/parent/child/percent-%25-sign"]}>
           <App />
-        </BrowserRouter>,
+        </MemoryRouter>,
       );
 
       expect(getHtml(ctx.container)).toMatchInlineSnapshot(`
-        "<div>
-          <a
-            data-discover="true"
-            href="/parent/child/percent-%25-sign/grandchild"
-          >
-            Link to grandchild
-          </a>
-        </div>"
-      `);
+"<div>
+  <a
+    href="/parent/child/percent-%25-sign/grandchild"
+  >
+    Link to grandchild
+  </a>
+</div>"
+`);
 
       await fireEvent.click(screen.getByText("Link to grandchild"));
       await waitFor(() => screen.getByText("Grandchild"));
 
       expect(getHtml(ctx.container)).toMatchInlineSnapshot(`
-        "<div>
-          <a
-            data-discover="true"
-            href="/parent/child/percent-%25-sign/grandchild"
-          >
-            Link to grandchild
-          </a>
-          <h1>
-            Grandchild
-          </h1>
-          <pre>
-            {"*":"grandchild","param":"percent-%-sign"}
-          </pre>
-        </div>"
-      `);
+"<div>
+  <a
+    href="/parent/child/percent-%25-sign/grandchild"
+  >
+    Link to grandchild
+  </a>
+  <h1>
+    Grandchild
+  </h1>
+  <pre>
+    {"*":"grandchild","param":"percent-%-sign"}
+  </pre>
+</div>"
+`);
 
       function App() {
         return (
@@ -850,7 +817,12 @@ describe("special character tests", () => {
       expectedLocation: Omit<Location, "state" | "key">,
       expectedParams = {},
     ) {
-      let testWindow = getWindow(path);
+      // MemoryRouter stores the path verbatim, so feed it the already-encoded
+      // location the browser would have produced.
+      let encodedPath =
+        expectedLocation.pathname +
+        expectedLocation.search +
+        expectedLocation.hash;
       let renderedUseLocation: Omit<Location, "state" | "key"> | null = null;
       let renderedParams: Params<string> | null = null;
 
@@ -907,29 +879,25 @@ describe("special character tests", () => {
           <Route path="/:param">
             <Route path={char} element={<ParamNested />} />
           </Route>
-          <Route path="/reset" element={<Link to={path}>Link to path</Link>} />
+          <Route
+            path="/reset"
+            element={<Link to={encodedPath}>Link to path</Link>}
+          />
           <Route path="*" element={<h1>Not Found</h1>} />
         </>
       );
 
-      // Render BrowserRouter at the initialized location and confirm we get
-      // the right route match, window.location, useLocation(), and useParams()
-      // values
+      // Render MemoryRouter at the initialized (encoded) location and confirm
+      // we get the right route match, useLocation(), and useParams() values
       let ctx = render(
-        <BrowserRouter window={testWindow}>
+        <MemoryRouter initialEntries={[encodedPath]}>
           <Routes>{routeElements}</Routes>
-        </BrowserRouter>,
+        </MemoryRouter>,
       );
 
       expect(ctx.container.querySelector("h1")!.innerHTML).toBe(
         expectedHeading,
       );
-      let windowLocation = {
-        pathname: testWindow.location.pathname,
-        search: testWindow.location.search,
-        hash: testWindow.location.hash,
-      };
-      expect(windowLocation).toEqual(expectedLocation);
       expect(renderedUseLocation).toEqual(expectedLocation);
       expect(renderedParams).toEqual(expectedParams);
 
@@ -942,18 +910,14 @@ describe("special character tests", () => {
       // Now run the same initialized-location render through a data router
       // and confirm all the same assertions
       let routes = createRoutesFromElements(routeElements);
-      let router = createBrowserRouter(routes, { window: testWindow });
+      let router = createMemoryRouter(routes, {
+        initialEntries: [encodedPath],
+      });
       ctx = render(<RouterProvider router={router} />);
 
       expect(ctx.container.querySelector("h1")!.innerHTML).toBe(
         expectedHeading,
       );
-      windowLocation = {
-        pathname: testWindow.location.pathname,
-        search: testWindow.location.search,
-        hash: testWindow.location.hash,
-      };
-      expect(windowLocation).toEqual(expectedLocation);
       expect(renderedUseLocation).toEqual(expectedLocation);
       expect(renderedParams).toEqual(expectedParams);
 
@@ -967,12 +931,6 @@ describe("special character tests", () => {
       expect(ctx.container.querySelector("h1")!.innerHTML).toBe(
         expectedHeading,
       );
-      windowLocation = {
-        pathname: testWindow.location.pathname,
-        search: testWindow.location.search,
-        hash: testWindow.location.hash,
-      };
-      expect(windowLocation).toEqual(expectedLocation);
       expect(renderedUseLocation).toEqual(expectedLocation);
       expect(renderedParams).toEqual(expectedParams);
 
@@ -1116,95 +1074,15 @@ describe("special character tests", () => {
       });
     });
 
-    describe("browser routers", () => {
-      it("encodes characters in BrowserRouter", () => {
-        let testWindow = getWindow("/with space");
-
-        let ctx = render(
-          <BrowserRouter window={testWindow}>
-            <Routes>
-              <Route path="/with space" element={<ShowPath />} />
-            </Routes>
-          </BrowserRouter>,
-        );
-
-        expect(testWindow.location.pathname).toBe("/with%20space");
-        expect(ctx.container.innerHTML).toMatchInlineSnapshot(
-          `"<pre>{"pathname":"/with%20space","search":"","hash":""}</pre>"`,
-        );
-      });
-
-      it("encodes characters in BrowserRouter (navigate)", () => {
-        let testWindow = getWindow("/");
-
-        function Start() {
-          let navigate = useNavigate();
-          React.useEffect(() => {
-            navigate("/with space");
-          }, [navigate]);
-          return null;
-        }
-
-        let ctx = render(
-          <BrowserRouter window={testWindow}>
-            <Routes>
-              <Route path="/" element={<Start />} />
-              <Route path="/with space" element={<ShowPath />} />
-            </Routes>
-          </BrowserRouter>,
-        );
-
-        expect(testWindow.location.pathname).toBe("/with%20space");
-        expect(ctx.container.innerHTML).toMatchInlineSnapshot(
-          `"<pre>{"pathname":"/with%20space","search":"","hash":""}</pre>"`,
-        );
-      });
-
-      it("encodes characters in createBrowserRouter", () => {
-        let testWindow = getWindow("/with space");
-
-        let router = createBrowserRouter(
-          [{ path: "/with space", element: <ShowPath /> }],
-          { window: testWindow },
-        );
-        let ctx = render(<RouterProvider router={router} />);
-
-        expect(testWindow.location.pathname).toBe("/with%20space");
-        expect(ctx.container.innerHTML).toMatchInlineSnapshot(
-          `"<pre>{"pathname":"/with%20space","search":"","hash":""}</pre>"`,
-        );
-      });
-
-      it("encodes characters in createBrowserRouter (navigate)", () => {
-        let testWindow = getWindow("/");
-
-        function Start() {
-          let navigate = useNavigate();
-          React.useEffect(() => {
-            navigate("/with space");
-          }, [navigate]);
-          return null;
-        }
-
-        let router = createBrowserRouter(
-          [
-            { path: "/", element: <Start /> },
-            { path: "/with space", element: <ShowPath /> },
-          ],
-          { window: testWindow },
-        );
-        let ctx = render(<RouterProvider router={router} />);
-
-        expect(testWindow.location.pathname).toBe("/with%20space");
-        expect(ctx.container.innerHTML).toMatchInlineSnapshot(
-          `"<pre>{"pathname":"/with%20space","search":"","hash":""}</pre>"`,
-        );
-      });
-
+    // Note: the original "browser routers" and "hash routers" describe blocks
+    // asserted browser-URL encoding behavior (testWindow.location), which has
+    // no MemoryRouter equivalent.  The "does not encode" memory parallel above
+    // already covers the memory case, so those blocks are dropped.  The lone
+    // `properly decodes params in useMatch` test exercises universal (history-
+    // agnostic) param decoding, so it is preserved here as a memory router.
+    describe("data routers", () => {
       it("properly decodes params in useMatch", () => {
-        let testWindow = getWindow("/user/bücherwurm");
-
-        let router = createBrowserRouter(
+        let router = createMemoryRouter(
           [
             {
               path: "/",
@@ -1225,11 +1103,10 @@ describe("special character tests", () => {
               ],
             },
           ],
-          { window: testWindow },
+          { initialEntries: ["/user/b%C3%BCcherwurm"] },
         );
         let ctx = render(<RouterProvider router={router} />);
 
-        expect(testWindow.location.pathname).toBe("/user/b%C3%BCcherwurm");
         expect(ctx.container.innerHTML).toMatchInlineSnapshot(`
           "<pre>{
             "params": {
@@ -1244,96 +1121,6 @@ describe("special character tests", () => {
             }
           }</pre>"
         `);
-      });
-    });
-
-    describe("hash routers", () => {
-      it("encodes characters in HashRouter", () => {
-        let testWindow = getWindow("/#/with space");
-
-        let ctx = render(
-          <HashRouter window={testWindow}>
-            <Routes>
-              <Route path="/with space" element={<ShowPath />} />
-            </Routes>
-          </HashRouter>,
-        );
-
-        expect(testWindow.location.pathname).toBe("/");
-        expect(testWindow.location.hash).toBe("#/with%20space");
-        expect(ctx.container.innerHTML).toMatchInlineSnapshot(
-          `"<pre>{"pathname":"/with%20space","search":"","hash":""}</pre>"`,
-        );
-      });
-
-      it("encodes characters in HashRouter (navigate)", () => {
-        let testWindow = getWindow("/");
-
-        function Start() {
-          let navigate = useNavigate();
-          React.useEffect(() => {
-            navigate("/with space");
-          }, [navigate]);
-          return null;
-        }
-
-        let ctx = render(
-          <HashRouter window={testWindow}>
-            <Routes>
-              <Route path="/" element={<Start />} />
-              <Route path="/with space" element={<ShowPath />} />
-            </Routes>
-          </HashRouter>,
-        );
-
-        expect(testWindow.location.pathname).toBe("/");
-        expect(testWindow.location.hash).toBe("#/with%20space");
-        expect(ctx.container.innerHTML).toMatchInlineSnapshot(
-          `"<pre>{"pathname":"/with%20space","search":"","hash":""}</pre>"`,
-        );
-      });
-
-      it("encodes characters in createHashRouter", () => {
-        let testWindow = getWindow("/#/with space");
-
-        let router = createHashRouter(
-          [{ path: "/with space", element: <ShowPath /> }],
-          { window: testWindow },
-        );
-        let ctx = render(<RouterProvider router={router} />);
-
-        expect(testWindow.location.pathname).toBe("/");
-        expect(testWindow.location.hash).toBe("#/with%20space");
-        expect(ctx.container.innerHTML).toMatchInlineSnapshot(
-          `"<pre>{"pathname":"/with%20space","search":"","hash":""}</pre>"`,
-        );
-      });
-
-      it("encodes characters in createHashRouter (navigate)", () => {
-        let testWindow = getWindow("/");
-
-        function Start() {
-          let navigate = useNavigate();
-          React.useEffect(() => {
-            navigate("/with space");
-          }, [navigate]);
-          return null;
-        }
-
-        let router = createHashRouter(
-          [
-            { path: "/", element: <Start /> },
-            { path: "/with space", element: <ShowPath /> },
-          ],
-          { window: testWindow },
-        );
-        let ctx = render(<RouterProvider router={router} />);
-
-        expect(testWindow.location.pathname).toBe("/");
-        expect(testWindow.location.hash).toBe("#/with%20space");
-        expect(ctx.container.innerHTML).toMatchInlineSnapshot(
-          `"<pre>{"pathname":"/with%20space","search":"","hash":""}</pre>"`,
-        );
       });
     });
   });

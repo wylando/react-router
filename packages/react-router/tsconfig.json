@@ -19,7 +19,9 @@
     "noEmit": true,
     "resolveJsonModule": true,
     "paths": {
-      "react-router": ["./index.ts"]
+      "react-router": ["./index.ts"],
+      "@tight/memory-router": ["./index.ts"],
+      "@tight/memory-router/dom": ["./dom-export.ts"]
     }
   }
 }
