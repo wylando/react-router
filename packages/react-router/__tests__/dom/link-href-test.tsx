@@ -1,15 +1,12 @@
 import * as React from "react";
 import {
-  BrowserRouter,
-  HashRouter,
   Link,
   MemoryRouter,
   Outlet,
   Route,
   RouterProvider,
   Routes,
-  createBrowserRouter,
-  createHashRouter,
+  createMemoryRouter,
 } from "../../index";
 import * as TestRenderer from "react-test-renderer";
 
@@ -840,16 +837,16 @@ describe("<Link> href", () => {
     });
   });
 
-  describe("when using a browser router", () => {
-    it("renders proper <a href> for BrowserRouter", () => {
+  describe("when using a memory router", () => {
+    it("renders proper <a href> for MemoryRouter", () => {
       let renderer: TestRenderer.ReactTestRenderer;
       TestRenderer.act(() => {
         renderer = TestRenderer.create(
-          <BrowserRouter>
+          <MemoryRouter>
             <Routes>
               <Route path="/" element={<Link to="/path?search=value#hash" />} />
             </Routes>
-          </BrowserRouter>,
+          </MemoryRouter>,
         );
       });
       expect(renderer.root.findByType("a").props.href).toEqual(
@@ -857,10 +854,10 @@ describe("<Link> href", () => {
       );
     });
 
-    it("renders proper <a href> for createBrowserRouter", () => {
+    it("renders proper <a href> for createMemoryRouter", () => {
       let renderer: TestRenderer.ReactTestRenderer;
       TestRenderer.act(() => {
-        let router = createBrowserRouter([
+        let router = createMemoryRouter([
           {
             path: "/",
             element: <Link to="/path?search=value#hash">Link</Link>,
@@ -870,40 +867,6 @@ describe("<Link> href", () => {
       });
       expect(renderer.root.findByType("a").props.href).toEqual(
         "/path?search=value#hash",
-      );
-    });
-  });
-
-  describe("when using a hash router", () => {
-    it("renders proper <a href> for HashRouter", () => {
-      let renderer: TestRenderer.ReactTestRenderer;
-      TestRenderer.act(() => {
-        renderer = TestRenderer.create(
-          <HashRouter>
-            <Routes>
-              <Route path="/" element={<Link to="/path?search=value#hash" />} />
-            </Routes>
-          </HashRouter>,
-        );
-      });
-      expect(renderer.root.findByType("a").props.href).toEqual(
-        "#/path?search=value#hash",
-      );
-    });
-
-    it("renders proper <a href> for createHashRouter", () => {
-      let renderer: TestRenderer.ReactTestRenderer;
-      TestRenderer.act(() => {
-        let router = createHashRouter([
-          {
-            path: "/",
-            element: <Link to="/path?search=value#hash">Link</Link>,
-          },
-        ]);
-        renderer = TestRenderer.create(<RouterProvider router={router} />);
-      });
-      expect(renderer.root.findByType("a").props.href).toEqual(
-        "#/path?search=value#hash",
       );
     });
   });

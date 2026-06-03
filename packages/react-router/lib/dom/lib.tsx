@@ -1,41 +1,23 @@
 import * as React from "react";
 
-import type {
-  BrowserHistory,
-  HashHistory,
-  History,
-  Action as NavigationType,
-  Location,
-  To,
-} from "../router/history";
-import {
-  createBrowserHistory,
-  createHashHistory,
-  createPath,
-  invariant,
-  warning,
-} from "../router/history";
+import type { To } from "../router/history";
+import { createPath, invariant, warning } from "../router/history";
 import type {
   BlockerFunction,
   Fetcher,
   FutureConfig,
-  GetScrollRestorationKeyFunction,
   HydrationState,
   RelativeRoutingType,
-  Router as DataRouter,
   RouterInit,
 } from "../router/router";
-import { IDLE_FETCHER, createRouter } from "../router/router";
+import { IDLE_FETCHER } from "../router/router";
 import type {
   DataStrategyFunction,
   FormEncType,
   HTMLFormMethod,
   PatchRoutesOnNavigationFunction,
-  RouteObject,
-  UIMatch,
 } from "../router/utils";
 import {
-  ErrorResponseImpl,
   joinPaths,
   matchPath,
   parseToInfo,
@@ -59,22 +41,6 @@ import {
   shouldProcessLinkClick,
 } from "./dom";
 
-import type {
-  DiscoverBehavior,
-  PrefetchBehavior,
-  ScriptsProps,
-} from "./ssr/components";
-import {
-  PrefetchPageLinks,
-  FrameworkContext,
-  mergeRefs,
-  usePrefetchBehavior,
-} from "./ssr/components";
-import {
-  Router,
-  mapRouteProperties,
-  hydrationRouteProperties,
-} from "../components";
 import type { NavigateOptions } from "../context";
 import {
   DataRouterContext,
@@ -88,15 +54,12 @@ import {
   useBlocker,
   useHref,
   useLocation,
-  useMatches,
   useNavigate,
-  useNavigation,
   useResolvedPath,
   useRouteId,
 } from "../hooks";
 import type { SerializeFrom } from "../types/route-data";
 import type { ClientInstrumentation } from "../router/instrumentation";
-import { escapeHtml } from "./ssr/markup";
 
 ////////////////////////////////////////////////////////////////////////////////
 //#region Global Stuff
@@ -624,471 +587,10 @@ export interface DOMRouterOpts {
 }
 
 /**
- * Create a new {@link DataRouter| data router} that manages the application
- * path via [`history.pushState`](https://developer.mozilla.org/en-US/docs/Web/API/History/pushState)
- * and [`history.replaceState`](https://developer.mozilla.org/en-US/docs/Web/API/History/replaceState).
- *
- * @public
- * @category Data Routers
- * @mode data
- * @param routes Application routes
- * @param opts Options
- * @param {DOMRouterOpts.basename} opts.basename n/a
- * @param {DOMRouterOpts.dataStrategy} opts.dataStrategy n/a
- * @param {DOMRouterOpts.future} opts.future n/a
- * @param {DOMRouterOpts.getContext} opts.getContext n/a
- * @param {DOMRouterOpts.hydrationData} opts.hydrationData n/a
- * @param {DOMRouterOpts.instrumentations} opts.instrumentations n/a
- * @param {DOMRouterOpts.patchRoutesOnNavigation} opts.patchRoutesOnNavigation n/a
- * @param {DOMRouterOpts.window} opts.window n/a
- * @returns An initialized {@link DataRouter| data router} to pass to {@link RouterProvider | `<RouterProvider>`}
- */
-export function createBrowserRouter(
-  routes: RouteObject[],
-  opts?: DOMRouterOpts,
-): DataRouter {
-  return createRouter({
-    basename: opts?.basename,
-    getContext: opts?.getContext,
-    future: opts?.future,
-    history: createBrowserHistory({ window: opts?.window }),
-    hydrationData: opts?.hydrationData || parseHydrationData(),
-    routes,
-    mapRouteProperties,
-    hydrationRouteProperties,
-    dataStrategy: opts?.dataStrategy,
-    patchRoutesOnNavigation: opts?.patchRoutesOnNavigation,
-    window: opts?.window,
-    instrumentations: opts?.instrumentations,
-  }).initialize();
-}
-
-/**
- * Create a new {@link DataRouter| data router} that manages the application
- * path via the URL [`hash`](https://developer.mozilla.org/en-US/docs/Web/API/URL/hash).
- *
- * @public
- * @category Data Routers
- * @mode data
- * @param routes Application routes
- * @param opts Options
- * @param {DOMRouterOpts.basename} opts.basename n/a
- * @param {DOMRouterOpts.future} opts.future n/a
- * @param {DOMRouterOpts.getContext} opts.getContext n/a
- * @param {DOMRouterOpts.hydrationData} opts.hydrationData n/a
- * @param {DOMRouterOpts.instrumentations} opts.instrumentations n/a
- * @param {DOMRouterOpts.dataStrategy} opts.dataStrategy n/a
- * @param {DOMRouterOpts.patchRoutesOnNavigation} opts.patchRoutesOnNavigation n/a
- * @param {DOMRouterOpts.window} opts.window n/a
- * @returns An initialized {@link DataRouter| data router} to pass to {@link RouterProvider | `<RouterProvider>`}
- */
-export function createHashRouter(
-  routes: RouteObject[],
-  opts?: DOMRouterOpts,
-): DataRouter {
-  return createRouter({
-    basename: opts?.basename,
-    getContext: opts?.getContext,
-    future: opts?.future,
-    history: createHashHistory({ window: opts?.window }),
-    hydrationData: opts?.hydrationData || parseHydrationData(),
-    routes,
-    mapRouteProperties,
-    hydrationRouteProperties,
-    dataStrategy: opts?.dataStrategy,
-    patchRoutesOnNavigation: opts?.patchRoutesOnNavigation,
-    window: opts?.window,
-    instrumentations: opts?.instrumentations,
-  }).initialize();
-}
-
-function parseHydrationData(): HydrationState | undefined {
-  let state = window?.__staticRouterHydrationData;
-  if (state && state.errors) {
-    state = {
-      ...state,
-      errors: deserializeErrors(state.errors),
-    };
-  }
-  return state;
-}
-
-function deserializeErrors(
-  errors: DataRouter["state"]["errors"],
-): DataRouter["state"]["errors"] {
-  if (!errors) return null;
-  let entries = Object.entries(errors);
-  let serialized: DataRouter["state"]["errors"] = {};
-  for (let [key, val] of entries) {
-    // Hey you!  If you change this, please change the corresponding logic in
-    // serializeErrors in react-router-dom/server.tsx :)
-    if (val && val.__type === "RouteErrorResponse") {
-      serialized[key] = new ErrorResponseImpl(
-        val.status,
-        val.statusText,
-        val.data,
-        val.internal === true,
-      );
-    } else if (val && val.__type === "Error") {
-      // Attempt to reconstruct the right type of Error (i.e., ReferenceError)
-      if (val.__subType) {
-        let ErrorConstructor = window[val.__subType];
-        if (typeof ErrorConstructor === "function") {
-          try {
-            // @ts-expect-error
-            let error = new ErrorConstructor(val.message);
-            // Wipe away the client-side stack trace.  Nothing to fill it in with
-            // because we don't serialize SSR stack traces for security reasons
-            error.stack = "";
-            serialized[key] = error;
-          } catch (
-            // eslint-disable-next-line @typescript-eslint/no-unused-vars
-            e
-          ) {
-            // no-op - fall through and create a normal Error
-          }
-        }
-      }
-
-      if (serialized[key] == null) {
-        let error = new Error(val.message);
-        // Wipe away the client-side stack trace.  Nothing to fill it in with
-        // because we don't serialize SSR stack traces for security reasons
-        error.stack = "";
-        serialized[key] = error;
-      }
-    } else {
-      serialized[key] = val;
-    }
-  }
-  return serialized;
-}
-
-//#endregion
-
-////////////////////////////////////////////////////////////////////////////////
-//#region Components
-////////////////////////////////////////////////////////////////////////////////
-
-/**
- * @category Types
- */
-export interface BrowserRouterProps {
-  /**
-   * Application basename
-   */
-  basename?: string;
-  /**
-   * {@link Route | `<Route>`} components describing your route configuration
-   */
-  children?: React.ReactNode;
-  /**
-   * Control whether router state updates are internally wrapped in
-   * [`React.startTransition`](https://react.dev/reference/react/startTransition).
-   *
-   * - When left `undefined`, all router state updates are wrapped in
-   *   `React.startTransition`
-   * - When set to `true`, {@link Link} and {@link Form} navigations will be wrapped
-   *   in `React.startTransition` and all router state updates are wrapped in
-   *   `React.startTransition`
-   * - When set to `false`, the router will not leverage `React.startTransition`
-   *   on any navigations or state changes.
-   *
-   * For more information, please see the [docs](../../explanation/react-transitions).
-   */
-  useTransitions?: boolean;
-  /**
-   * [`Window`](https://developer.mozilla.org/en-US/docs/Web/API/Window) object
-   * override. Defaults to the global `window` instance
-   */
-  window?: Window;
-}
-
-/**
- * A declarative {@link Router | `<Router>`} using the browser [`History`](https://developer.mozilla.org/en-US/docs/Web/API/History)
- * API for client-side routing.
- *
- * @public
- * @category Declarative Routers
- * @mode declarative
- * @param props Props
- * @param {BrowserRouterProps.basename} props.basename n/a
- * @param {BrowserRouterProps.children} props.children n/a
- * @param {BrowserRouterProps.useTransitions} props.useTransitions n/a
- * @param {BrowserRouterProps.window} props.window n/a
- * @returns A declarative {@link Router | `<Router>`} using the browser [`History`](https://developer.mozilla.org/en-US/docs/Web/API/History)
- * API for client-side routing.
- */
-export function BrowserRouter({
-  basename,
-  children,
-  useTransitions,
-  window,
-}: BrowserRouterProps) {
-  let historyRef = React.useRef<BrowserHistory>();
-  if (historyRef.current == null) {
-    historyRef.current = createBrowserHistory({ window, v5Compat: true });
-  }
-
-  let history = historyRef.current;
-  let [state, setStateImpl] = React.useState({
-    action: history.action,
-    location: history.location,
-  });
-  let setState = React.useCallback(
-    (newState: { action: NavigationType; location: Location }) => {
-      if (useTransitions === false) {
-        setStateImpl(newState);
-      } else {
-        React.startTransition(() => setStateImpl(newState));
-      }
-    },
-    [useTransitions],
-  );
-
-  React.useLayoutEffect(() => history.listen(setState), [history, setState]);
-
-  return (
-    <Router
-      basename={basename}
-      children={children}
-      location={state.location}
-      navigationType={state.action}
-      navigator={history}
-      useTransitions={useTransitions}
-    />
-  );
-}
-
-/**
- * @category Types
- */
-export interface HashRouterProps {
-  /**
-   * Application basename
-   */
-  basename?: string;
-  /**
-   * {@link Route | `<Route>`} components describing your route configuration
-   */
-  children?: React.ReactNode;
-  /**
-   * Control whether router state updates are internally wrapped in
-   * [`React.startTransition`](https://react.dev/reference/react/startTransition).
-   *
-   * - When left `undefined`, all router state updates are wrapped in
-   *   `React.startTransition`
-   * - When set to `true`, {@link Link} and {@link Form} navigations will be wrapped
-   *   in `React.startTransition` and all router state updates are wrapped in
-   *   `React.startTransition`
-   * - When set to `false`, the router will not leverage `React.startTransition`
-   *   on any navigations or state changes.
-   *
-   * For more information, please see the [docs](../../explanation/react-transitions).
-   */
-  useTransitions?: boolean;
-  /**
-   * [`Window`](https://developer.mozilla.org/en-US/docs/Web/API/Window) object
-   * override. Defaults to the global `window` instance
-   */
-  window?: Window;
-}
-
-/**
- * A declarative {@link Router | `<Router>`} that stores the location in the
- * [`hash`](https://developer.mozilla.org/en-US/docs/Web/API/URL/hash) portion
- * of the URL so it is not sent to the server.
- *
- * @public
- * @category Declarative Routers
- * @mode declarative
- * @param props Props
- * @param {HashRouterProps.basename} props.basename n/a
- * @param {HashRouterProps.children} props.children n/a
- * @param {HashRouterProps.useTransitions} props.useTransitions n/a
- * @param {HashRouterProps.window} props.window n/a
- * @returns A declarative {@link Router | `<Router>`} using the URL [`hash`](https://developer.mozilla.org/en-US/docs/Web/API/URL/hash)
- * for client-side routing.
- */
-export function HashRouter({
-  basename,
-  children,
-  useTransitions,
-  window,
-}: HashRouterProps) {
-  let historyRef = React.useRef<HashHistory>();
-  if (historyRef.current == null) {
-    historyRef.current = createHashHistory({ window, v5Compat: true });
-  }
-
-  let history = historyRef.current;
-  let [state, setStateImpl] = React.useState({
-    action: history.action,
-    location: history.location,
-  });
-  let setState = React.useCallback(
-    (newState: { action: NavigationType; location: Location }) => {
-      if (useTransitions === false) {
-        setStateImpl(newState);
-      } else {
-        React.startTransition(() => setStateImpl(newState));
-      }
-    },
-    [useTransitions],
-  );
-
-  React.useLayoutEffect(() => history.listen(setState), [history, setState]);
-
-  return (
-    <Router
-      basename={basename}
-      children={children}
-      location={state.location}
-      navigationType={state.action}
-      navigator={history}
-      useTransitions={useTransitions}
-    />
-  );
-}
-
-/**
- * @category Types
- */
-export interface HistoryRouterProps {
-  /**
-   * Application basename
-   */
-  basename?: string;
-  /**
-   * {@link Route | `<Route>`} components describing your route configuration
-   */
-  children?: React.ReactNode;
-  /**
-   *  A {@link History} implementation for use by the router
-   */
-  history: History;
-  /**
-   * Control whether router state updates are internally wrapped in
-   * [`React.startTransition`](https://react.dev/reference/react/startTransition).
-   *
-   * - When left `undefined`, all router state updates are wrapped in
-   *   `React.startTransition`
-   * - When set to `true`, {@link Link} and {@link Form} navigations will be wrapped
-   *   in `React.startTransition` and all router state updates are wrapped in
-   *   `React.startTransition`
-   * - When set to `false`, the router will not leverage `React.startTransition`
-   *   on any navigations or state changes.
-   *
-   * For more information, please see the [docs](../../explanation/react-transitions).
-   */
-  useTransitions?: boolean;
-}
-
-/**
- * A declarative {@link Router | `<Router>`} that accepts a pre-instantiated
- * `history` object.
- * It's important to note that using your own `history` object is highly discouraged
- * and may add two versions of the `history` library to your bundles unless you use
- * the same version of the `history` library that React Router uses internally.
- *
- * @name unstable_HistoryRouter
- * @public
- * @category Declarative Routers
- * @mode declarative
- * @param props Props
- * @param {HistoryRouterProps.basename} props.basename n/a
- * @param {HistoryRouterProps.children} props.children n/a
- * @param {HistoryRouterProps.history} props.history n/a
- * @param {HistoryRouterProps.useTransitions} props.useTransitions n/a
- * @returns A declarative {@link Router | `<Router>`} using the provided history
- * implementation for client-side routing.
- */
-export function HistoryRouter({
-  basename,
-  children,
-  history,
-  useTransitions,
-}: HistoryRouterProps) {
-  let [state, setStateImpl] = React.useState({
-    action: history.action,
-    location: history.location,
-  });
-  let setState = React.useCallback(
-    (newState: { action: NavigationType; location: Location }) => {
-      if (useTransitions === false) {
-        setStateImpl(newState);
-      } else {
-        React.startTransition(() => setStateImpl(newState));
-      }
-    },
-    [useTransitions],
-  );
-
-  React.useLayoutEffect(() => history.listen(setState), [history, setState]);
-
-  return (
-    <Router
-      basename={basename}
-      children={children}
-      location={state.location}
-      navigationType={state.action}
-      navigator={history}
-      useTransitions={useTransitions}
-    />
-  );
-}
-HistoryRouter.displayName = "unstable_HistoryRouter";
-
-/**
  * @category Types
  */
 export interface LinkProps
   extends Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, "href"> {
-  /**
-   * Defines the link [lazy route discovery](../../explanation/lazy-route-discovery) behavior.
-   *
-   * - **render** — default, discover the route when the link renders
-   * - **none** — don't eagerly discover, only discover if the link is clicked
-   *
-   * ```tsx
-   * <Link /> // default ("render")
-   * <Link discover="render" />
-   * <Link discover="none" />
-   * ```
-   */
-  discover?: DiscoverBehavior;
-
-  /**
-   * Defines the data and module prefetching behavior for the link.
-   *
-   * ```tsx
-   * <Link /> // default
-   * <Link prefetch="none" />
-   * <Link prefetch="intent" />
-   * <Link prefetch="render" />
-   * <Link prefetch="viewport" />
-   * ```
-   *
-   * - **none** — default, no prefetching
-   * - **intent** — prefetches when the user hovers or focuses the link
-   * - **render** — prefetches when the link renders
-   * - **viewport** — prefetches when the link is in the viewport, very useful for mobile
-   *
-   * Prefetching is done with HTML [`<link rel="prefetch">`](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/link)
-   * tags. They are inserted after the link.
-   *
-   * ```tsx
-   * <a href="..." />
-   * <a href="..." />
-   * <link rel="prefetch" /> // might conditionally render
-   * ```
-   *
-   * Because of this, if you are using `nav :last-child` you will need to use
-   * `nav :last-of-type` so the styles don't conditionally fall off your last link
-   * (and any other similar selectors).
-   */
-  prefetch?: PrefetchBehavior;
-
   /**
    * Will use document navigation instead of client side routing when the link is
    * clicked: the browser will handle the transition normally (as if it were an
@@ -1275,8 +777,6 @@ export interface LinkProps
   mask?: To;
 }
 
-const ABSOLUTE_URL_REGEX = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i;
-
 /**
  * A progressively enhanced [`<a href>`](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/a)
  * wrapper to enable navigation with client-side routing.
@@ -1296,8 +796,6 @@ const ABSOLUTE_URL_REGEX = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i;
  *
  * @public
  * @category Components
- * @param {LinkProps.discover} props.discover [modes: framework] n/a
- * @param {LinkProps.prefetch} props.prefetch [modes: framework] n/a
  * @param {LinkProps.preventScrollReset} props.preventScrollReset [modes: framework, data] n/a
  * @param {LinkProps.relative} props.relative n/a
  * @param {LinkProps.reloadDocument} props.reloadDocument n/a
@@ -1312,8 +810,6 @@ export const Link = React.forwardRef<HTMLAnchorElement, LinkProps>(
   function LinkWithRef(
     {
       onClick,
-      discover = "render",
-      prefetch = "none",
       relative,
       reloadDocument,
       replace,
@@ -1330,7 +826,6 @@ export const Link = React.forwardRef<HTMLAnchorElement, LinkProps>(
   ) {
     let { basename, navigator, useTransitions } =
       React.useContext(NavigationContext);
-    let isAbsolute = typeof to === "string" && ABSOLUTE_URL_REGEX.test(to);
 
     let parsed = parseToInfo(to, basename);
     to = parsed.to;
@@ -1365,11 +860,6 @@ export const Link = React.forwardRef<HTMLAnchorElement, LinkProps>(
       maskedHref = navigator.createHref(resolved);
     }
 
-    let [shouldPrefetch, prefetchRef, prefetchHandlers] = usePrefetchBehavior(
-      prefetch,
-      rest,
-    );
-
     let internalOnClick = useLinkClickHandler(to, {
       replace,
       mask,
@@ -1391,30 +881,17 @@ export const Link = React.forwardRef<HTMLAnchorElement, LinkProps>(
     }
 
     let isSpaLink = !(parsed.isExternal || reloadDocument);
-    let link = (
+    return (
       // eslint-disable-next-line jsx-a11y/anchor-has-content
       <a
         {...rest}
-        {...prefetchHandlers}
         href={
           (isSpaLink ? maskedHref : undefined) || parsed.absoluteURL || href
         }
         onClick={isSpaLink ? handleClick : onClick}
-        ref={mergeRefs(forwardedRef, prefetchRef)}
+        ref={forwardedRef}
         target={target}
-        data-discover={
-          !isAbsolute && discover === "render" ? "true" : undefined
-        }
       />
-    );
-
-    return shouldPrefetch && !isAbsolute ? (
-      <>
-        {link}
-        <PrefetchPageLinks page={href} />
-      </>
-    ) : (
-      link
     );
   },
 );
@@ -1598,9 +1075,7 @@ export interface NavLinkProps
  * @param {NavLinkProps.caseSensitive} props.caseSensitive n/a
  * @param {NavLinkProps.children} props.children n/a
  * @param {NavLinkProps.className} props.className n/a
- * @param {NavLinkProps.discover} props.discover [modes: framework] n/a
  * @param {NavLinkProps.end} props.end n/a
- * @param {NavLinkProps.prefetch} props.prefetch [modes: framework] n/a
  * @param {NavLinkProps.preventScrollReset} props.preventScrollReset [modes: framework, data] n/a
  * @param {NavLinkProps.relative} props.relative n/a
  * @param {NavLinkProps.reloadDocument} props.reloadDocument n/a
@@ -1809,20 +1284,6 @@ export interface FetcherFormProps extends SharedFormProps {}
  */
 export interface FormProps extends SharedFormProps {
   /**
-   * Defines the form [lazy route discovery](../../explanation/lazy-route-discovery) behavior.
-   *
-   * - **render** — default, discover the route when the form renders
-   * - **none** — don't eagerly discover, only discover if the form is submitted
-   *
-   * ```tsx
-   * <Form /> // default ("render")
-   * <Form discover="render" />
-   * <Form discover="none" />
-   * ```
-   */
-  discover?: DiscoverBehavior;
-
-  /**
    * Indicates a specific fetcherKey to use when using `navigate={false}` so you
    * can pick up the fetcher's state in a different component in a {@link useFetcher}.
    */
@@ -1906,7 +1367,6 @@ type HTMLFormSubmitter = HTMLButtonElement | HTMLInputElement;
  * @mode framework
  * @mode data
  * @param {FormProps.action} action n/a
- * @param {FormProps.discover} discover n/a
  * @param {FormProps.encType} encType n/a
  * @param {FormProps.fetcherKey} fetcherKey n/a
  * @param {FormProps.method} method n/a
@@ -1924,7 +1384,6 @@ type HTMLFormSubmitter = HTMLButtonElement | HTMLInputElement;
 export const Form = React.forwardRef<HTMLFormElement, FormProps>(
   (
     {
-      discover = "render",
       fetcherKey,
       navigate,
       reloadDocument,
@@ -1946,8 +1405,6 @@ export const Form = React.forwardRef<HTMLFormElement, FormProps>(
     let formAction = useFormAction(action, { relative });
     let formMethod: HTMLFormMethod =
       method.toLowerCase() === "get" ? "get" : "post";
-    let isAbsolute =
-      typeof action === "string" && ABSOLUTE_URL_REGEX.test(action);
 
     let submitHandler: React.FormEventHandler<HTMLFormElement> = (event) => {
       onSubmit && onSubmit(event);
@@ -1989,147 +1446,12 @@ export const Form = React.forwardRef<HTMLFormElement, FormProps>(
         action={formAction}
         onSubmit={reloadDocument ? onSubmit : submitHandler}
         {...props}
-        data-discover={
-          !isAbsolute && discover === "render" ? "true" : undefined
-        }
       />
     );
   },
 );
 Form.displayName = "Form";
 
-export type ScrollRestorationProps = ScriptsProps & {
-  /**
-   * A function that returns a key to use for scroll restoration. This is useful
-   * for custom scroll restoration logic, such as using only the pathname so
-   * that later navigations to prior paths will restore the scroll. Defaults to
-   * `location.key`. See {@link GetScrollRestorationKeyFunction}.
-   *
-   * ```tsx
-   * <ScrollRestoration
-   *   getKey={(location, matches) => {
-   *     // Restore based on a unique location key (default behavior)
-   *     return location.key
-   *
-   *     // Restore based on pathname
-   *     return location.pathname
-   *   }}
-   * />
-   * ```
-   */
-  getKey?: GetScrollRestorationKeyFunction;
-
-  /**
-   * The key to use for storing scroll positions in [`sessionStorage`](https://developer.mozilla.org/en-US/docs/Web/API/Window/sessionStorage).
-   * Defaults to `"react-router-scroll-positions"`.
-   */
-  storageKey?: string;
-};
-
-/**
- * Emulates the browser's scroll restoration on location changes. Apps should only render one of these, right before the {@link Scripts} component.
- *
- * ```tsx
- * import { ScrollRestoration } from "react-router";
- *
- * export default function Root() {
- *   return (
- *     <html>
- *       <body>
- *         <ScrollRestoration />
- *         <Scripts />
- *       </body>
- *     </html>
- *   );
- * }
- * ```
- *
- * This component renders an inline `<script>` to prevent scroll flashing. The `nonce` prop will be passed down to the script tag to allow CSP nonce usage.
- *
- * ```tsx
- * <ScrollRestoration nonce={cspNonce} />
- * ```
- *
- * @public
- * @category Components
- * @mode framework
- * @mode data
- * @param props Props
- * @param {ScrollRestorationProps.getKey} props.getKey n/a
- * @param {ScriptsProps.nonce} props.nonce n/a
- * @param {ScrollRestorationProps.storageKey} props.storageKey n/a
- * @returns A [`<script>`](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/script)
- * tag that restores scroll positions on navigation.
- */
-export function ScrollRestoration({
-  getKey,
-  storageKey,
-  ...props
-}: ScrollRestorationProps) {
-  let remixContext = React.useContext(FrameworkContext);
-  let { basename } = React.useContext(NavigationContext);
-  let location = useLocation();
-  let matches = useMatches();
-  useScrollRestoration({ getKey, storageKey });
-
-  // In order to support `getKey`, we need to compute a "key" here so we can
-  // hydrate that up so that SSR scroll restoration isn't waiting on React to
-  // hydrate. *However*, our key on the server is not the same as our key on
-  // the client!  So if the user's getKey implementation returns the SSR
-  // location key, then let's ignore it and let our inline <script> below pick
-  // up the client side history state key
-  let ssrKey = React.useMemo(
-    () => {
-      if (!remixContext || !getKey) return null;
-      let userKey = getScrollRestorationKey(
-        location,
-        matches,
-        basename,
-        getKey,
-      );
-      return userKey !== location.key ? userKey : null;
-    },
-    // Nah, we only need this the first time for the SSR render
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
-  );
-
-  // In SPA Mode, there's nothing to restore on initial render since we didn't
-  // render anything on the server
-  if (!remixContext || remixContext.isSpaMode) {
-    return null;
-  }
-
-  let restoreScroll = ((storageKey: string, restoreKey: string) => {
-    if (!window.history.state || !window.history.state.key) {
-      let key = Math.random().toString(32).slice(2);
-      window.history.replaceState({ key }, "");
-    }
-    try {
-      let positions = JSON.parse(sessionStorage.getItem(storageKey) || "{}");
-      let storedY = positions[restoreKey || window.history.state.key];
-      if (typeof storedY === "number") {
-        window.scrollTo(0, storedY);
-      }
-    } catch (error: unknown) {
-      console.error(error);
-      sessionStorage.removeItem(storageKey);
-    }
-  }).toString();
-
-  return (
-    <script
-      {...props}
-      suppressHydrationWarning
-      dangerouslySetInnerHTML={{
-        __html: `(${restoreScroll})(${escapeHtml(
-          JSON.stringify(storageKey || SCROLL_RESTORATION_STORAGE_KEY),
-        )}, ${escapeHtml(JSON.stringify(ssrKey))})`,
-      }}
-    />
-  );
-}
-ScrollRestoration.displayName = "ScrollRestoration";
 //#endregion
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -3022,230 +2344,6 @@ export function useFetchers(): (Fetcher & { key: string })[] {
       })),
     [state.fetchers],
   );
-}
-
-const SCROLL_RESTORATION_STORAGE_KEY = "react-router-scroll-positions";
-let savedScrollPositions: Record<string, number> = {};
-
-function getScrollRestorationKey(
-  location: Location,
-  matches: UIMatch[],
-  basename: string,
-  getKey?: GetScrollRestorationKeyFunction,
-) {
-  let key: string | null = null;
-  if (getKey) {
-    if (basename !== "/") {
-      key = getKey(
-        {
-          ...location,
-          pathname:
-            stripBasename(location.pathname, basename) || location.pathname,
-        },
-        matches,
-      );
-    } else {
-      key = getKey(location, matches);
-    }
-  }
-  if (key == null) {
-    key = location.key;
-  }
-  return key;
-}
-
-/**
- * When rendered inside a {@link RouterProvider}, will restore scroll positions
- * on navigations
- *
- * <!--
- * Not marked `@public` because we only export as UNSAFE_ and therefore we don't
- * maintain an .md file for this hook
- * -->
- *
- * @name UNSAFE_useScrollRestoration
- * @category Hooks
- * @mode framework
- * @mode data
- * @param options Options
- * @param options.getKey A function that returns a key to use for scroll restoration.
- * This is useful for custom scroll restoration logic, such as using only the pathname
- * so that subsequent navigations to prior paths will restore the scroll. Defaults
- * to `location.key`.
- * @param options.storageKey The key to use for storing scroll positions in
- * `sessionStorage`. Defaults to `"react-router-scroll-positions"`.
- * @returns {void}
- */
-export function useScrollRestoration({
-  getKey,
-  storageKey,
-}: {
-  getKey?: GetScrollRestorationKeyFunction;
-  storageKey?: string;
-} = {}): void {
-  let { router } = useDataRouterContext(DataRouterHook.UseScrollRestoration);
-  let { restoreScrollPosition, preventScrollReset } = useDataRouterState(
-    DataRouterStateHook.UseScrollRestoration,
-  );
-  let { basename } = React.useContext(NavigationContext);
-  let location = useLocation();
-  let matches = useMatches();
-  let navigation = useNavigation();
-
-  // Trigger manual scroll restoration while we're active
-  React.useEffect(() => {
-    window.history.scrollRestoration = "manual";
-    return () => {
-      window.history.scrollRestoration = "auto";
-    };
-  }, []);
-
-  // Save positions on pagehide
-  usePageHide(
-    React.useCallback(() => {
-      if (navigation.state === "idle") {
-        let key = getScrollRestorationKey(location, matches, basename, getKey);
-        savedScrollPositions[key] = window.scrollY;
-      }
-      try {
-        sessionStorage.setItem(
-          storageKey || SCROLL_RESTORATION_STORAGE_KEY,
-          JSON.stringify(savedScrollPositions),
-        );
-      } catch (error) {
-        warning(
-          false,
-          `Failed to save scroll positions in sessionStorage, <ScrollRestoration /> will not work properly (${error}).`,
-        );
-      }
-      window.history.scrollRestoration = "auto";
-    }, [navigation.state, getKey, basename, location, matches, storageKey]),
-  );
-
-  // Read in any saved scroll locations
-  if (typeof document !== "undefined") {
-    // eslint-disable-next-line react-hooks/rules-of-hooks
-    React.useLayoutEffect(() => {
-      try {
-        let sessionPositions = sessionStorage.getItem(
-          storageKey || SCROLL_RESTORATION_STORAGE_KEY,
-        );
-        if (sessionPositions) {
-          savedScrollPositions = JSON.parse(sessionPositions);
-        }
-      } catch (
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
-        e
-      ) {
-        // no-op, use default empty object
-      }
-    }, [storageKey]);
-
-    // Enable scroll restoration in the router
-    // eslint-disable-next-line react-hooks/rules-of-hooks
-    React.useLayoutEffect(() => {
-      let disableScrollRestoration = router?.enableScrollRestoration(
-        savedScrollPositions,
-        () => window.scrollY,
-        getKey
-          ? (location, matches) =>
-              getScrollRestorationKey(location, matches, basename, getKey)
-          : undefined,
-      );
-      return () => disableScrollRestoration && disableScrollRestoration();
-    }, [router, basename, getKey]);
-
-    // Restore scrolling when state.restoreScrollPosition changes
-    // eslint-disable-next-line react-hooks/rules-of-hooks
-    React.useLayoutEffect(() => {
-      // Explicit false means don't do anything (used for submissions or revalidations)
-      if (restoreScrollPosition === false) {
-        return;
-      }
-
-      // been here before, scroll to it
-      if (typeof restoreScrollPosition === "number") {
-        window.scrollTo(0, restoreScrollPosition);
-        return;
-      }
-
-      // try to scroll to the hash
-      try {
-        if (location.hash) {
-          let el = document.getElementById(
-            decodeURIComponent(location.hash.slice(1)),
-          );
-          if (el) {
-            el.scrollIntoView();
-            return;
-          }
-        }
-      } catch {
-        warning(
-          false,
-          `"${location.hash.slice(
-            1,
-          )}" is not a decodable element ID. The view will not scroll to it.`,
-        );
-      }
-
-      // Don't reset if this navigation opted out
-      if (preventScrollReset === true) {
-        return;
-      }
-
-      // otherwise go to the top on new locations
-      window.scrollTo(0, 0);
-    }, [location, restoreScrollPosition, preventScrollReset]);
-  }
-}
-
-/**
- * Set up a callback to be fired on [Window's `beforeunload` event](https://developer.mozilla.org/en-US/docs/Web/API/Window/beforeunload_event).
- *
- * @public
- * @category Hooks
- * @param callback The callback to be called when the [`beforeunload` event](https://developer.mozilla.org/en-US/docs/Web/API/Window/beforeunload_event)
- * is fired.
- * @param options Options
- * @param options.capture If `true`, the event will be captured during the capture
- * phase. Defaults to `false`.
- * @returns {void}
- */
-export function useBeforeUnload(
-  callback: (event: BeforeUnloadEvent) => any,
-  options?: { capture?: boolean },
-): void {
-  let { capture } = options || {};
-  React.useEffect(() => {
-    let opts = capture != null ? { capture } : undefined;
-    window.addEventListener("beforeunload", callback, opts);
-    return () => {
-      window.removeEventListener("beforeunload", callback, opts);
-    };
-  }, [callback, capture]);
-}
-
-/*
- * Setup a callback to be fired on the window's `pagehide` event. This is
- * useful for saving some data to `window.localStorage` just before the page
- * refreshes.  This event is better supported than beforeunload across browsers.
- *
- * Note: The `callback` argument should be a function created with
- * `React.useCallback()`.
- */
-function usePageHide(
-  callback: (event: PageTransitionEvent) => any,
-  options?: { capture?: boolean },
-): void {
-  let { capture } = options || {};
-  React.useEffect(() => {
-    let opts = capture != null ? { capture } : undefined;
-    window.addEventListener("pagehide", callback, opts);
-    return () => {
-      window.removeEventListener("pagehide", callback, opts);
-    };
-  }, [callback, capture]);
 }
 
 /**

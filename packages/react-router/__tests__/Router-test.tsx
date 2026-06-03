@@ -1,6 +1,7 @@
 import * as React from "react";
 import * as TestRenderer from "react-test-renderer";
-import { MemoryRouter, useLocation } from "react-router";
+import { MemoryRouter } from "../lib/components";
+import { useLocation } from "../lib/hooks";
 
 describe("<Router>", () => {
   let consoleError: jest.SpyInstance;
@@ -12,18 +13,28 @@ describe("<Router>", () => {
     consoleError.mockRestore();
   });
 
-  it("throws if another <Router> is already in context", () => {
+  it("allows a <Router> to be nested inside another <Router>", () => {
+    // This memory-only fork removes upstream's nesting invariant. Two memory
+    // routers have no shared global state, so nesting must not throw.
+    let innerLocation;
+    function CaptureInner() {
+      innerLocation = useLocation();
+      return null;
+    }
+
     expect(() => {
       TestRenderer.act(() => {
         TestRenderer.create(
-          <MemoryRouter>
-            <MemoryRouter />
+          <MemoryRouter initialEntries={["/outer"]}>
+            <MemoryRouter initialEntries={["/inner"]}>
+              <CaptureInner />
+            </MemoryRouter>
           </MemoryRouter>,
         );
       });
-    }).toThrow(/cannot render a <Router> inside another <Router>/);
+    }).not.toThrow();
 
-    expect(consoleError).toHaveBeenCalledTimes(1);
+    expect(innerLocation.pathname).toBe("/inner");
   });
 
   it("memoizes the current location", () => {

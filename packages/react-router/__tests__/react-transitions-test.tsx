@@ -19,14 +19,12 @@ import {
 import {
   Form,
   Link,
-  createBrowserRouter,
   useActionData,
   useFetcher,
   useNavigate,
   useSubmit,
 } from "../index";
 import { createDeferred, tick } from "./router/utils/utils";
-import getWindow from "./utils/getWindow";
 
 describe("react transitions", () => {
   describe("<RouterProvider useTransitions={undefined} />", () => {
@@ -712,7 +710,7 @@ describe("react transitions", () => {
     it("Form submissions are transition-enabled", async () => {
       let actionDfd = createDeferred();
       let loaderDfd = createDeferred();
-      let router = createBrowserRouter([
+      let router = createMemoryRouter([
         {
           path: "/",
           Component() {
@@ -962,7 +960,7 @@ describe("react transitions", () => {
     it("actionData surfaces during the transition", async () => {
       let actionDfd = createDeferred();
       let loaderDfd = createDeferred();
-      let router = createBrowserRouter(
+      let router = createMemoryRouter(
         [
           {
             id: "index",
@@ -994,7 +992,6 @@ describe("react transitions", () => {
               index: "initial",
             },
           },
-          window: getWindow("/"),
         },
       );
 

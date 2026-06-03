@@ -6,7 +6,7 @@ import {
   Routes,
   Route,
   useSearchParams,
-  createBrowserRouter,
+  createMemoryRouter,
   useBlocker,
   RouterProvider,
   useLocation,
@@ -193,7 +193,7 @@ describe("useSearchParams", () => {
   });
 
   it("does not reflect functional update mutation when navigation is blocked", () => {
-    let router = createBrowserRouter([
+    let router = createMemoryRouter([
       {
         path: "/",
         Component() {

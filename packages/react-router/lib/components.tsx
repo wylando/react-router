@@ -72,8 +72,15 @@ import {
   useRoutesImpl,
 } from "./hooks";
 import type { ViewTransition } from "./dom/global";
-import { warnOnce } from "./server-runtime/warnings";
 import type { ClientInstrumentation } from "./router/instrumentation";
+
+const alreadyWarned: { [message: string]: boolean } = {};
+function warnOnce(condition: boolean, message: string): void {
+  if (!condition && !alreadyWarned[message]) {
+    alreadyWarned[message] = true;
+    console.warn(message);
+  }
+}
 
 /**
  * Webpack can fail to compile against react versions without this export -
@@ -1373,11 +1380,13 @@ export function Router({
   static: staticProp = false,
   useTransitions,
 }: RouterProps): React.ReactElement | null {
-  invariant(
-    !useInRouterContext(),
-    `You cannot render a <Router> inside another <Router>.` +
-      ` You should never have more than one in your app.`,
-  );
+  // NOTE: Upstream react-router forbids nesting a <Router> inside another
+  // <Router> because in the browser they would both drive the single shared
+  // window.history / URL. This memory-only fork has no shared global state —
+  // each createMemoryHistory() keeps its own in-memory entries array and
+  // attaches no popstate/hashchange listener — so nested routers are fully
+  // independent and React context shadowing isolates them. The guard is
+  // therefore intentionally removed. See SPEC-nested-memory-router.md §4.
 
   // Preserve trailing slashes on basename, so we can let the user control
   // the enforcement of trailing slashes throughout the app
@@ -1439,10 +1448,26 @@ export function Router({
 
   return (
     <NavigationContext.Provider value={navigationContext}>
-      <LocationContext.Provider children={children} value={locationContext} />
+      <RouteContext.Provider value={resetRouteContext}>
+        <LocationContext.Provider children={children} value={locationContext} />
+      </RouteContext.Provider>
     </NavigationContext.Provider>
   );
 }
+
+// Each <Router> resets the RouteContext to its default. Upstream relied on the
+// nesting invariant to guarantee a single root <Router>, so RouteContext was
+// always at its default when a <Router> rendered. This memory-only fork allows
+// nesting, where an inner <Router> would otherwise inherit the outer router's
+// matches — causing the inner <Routes> to slice the inner location against the
+// outer's parentPathnameBase and fail to match. Resetting here is a no-op at the
+// root (RouteContext is already default) and isolates inner declarative routers.
+// (Data routers render from their own state.matches and are already isolated.)
+const resetRouteContext: React.ContextType<typeof RouteContext> = {
+  outlet: null,
+  matches: [],
+  isDataRoute: false,
+};
 
 /**
  * @category Types

@@ -4,8 +4,6 @@ import {
   Routes,
   Route,
   useNavigate,
-  BrowserRouter,
-  HashRouter,
   createMemoryRouter,
   createRoutesFromElements,
   RouterProvider,
@@ -19,7 +17,6 @@ import {
 } from "@testing-library/react";
 import { createDeferred } from "../router/utils/utils";
 import getHtml from "../utils/getHtml";
-import getWindow from "../utils/getWindow";
 
 describe("Handles concurrent mode features during navigations", () => {
   function getComponents() {
@@ -144,70 +141,6 @@ describe("Handles concurrent mode features during navigations", () => {
     });
 
     // eslint-disable-next-line jest/expect-expect
-    it("BrowserRouter", async () => {
-      let { Home, About, LazyComponent, resolve, resolveLazy } =
-        getComponents();
-
-      let { container } = render(
-        <BrowserRouter window={getWindow("/", false)}>
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route
-              path="/about"
-              element={
-                <React.Suspense fallback={<p>Loading...</p>}>
-                  <About />
-                </React.Suspense>
-              }
-            />
-            <Route
-              path="/lazy"
-              element={
-                <React.Suspense fallback={<p>Loading Lazy Component...</p>}>
-                  <LazyComponent />
-                </React.Suspense>
-              }
-            />
-          </Routes>
-        </BrowserRouter>,
-      );
-
-      await assertNavigation(container, resolve, resolveLazy);
-    });
-
-    // eslint-disable-next-line jest/expect-expect
-    it("HashRouter", async () => {
-      let { Home, About, LazyComponent, resolve, resolveLazy } =
-        getComponents();
-
-      let { container } = render(
-        <HashRouter window={getWindow("/", true)}>
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route
-              path="/about"
-              element={
-                <React.Suspense fallback={<p>Loading...</p>}>
-                  <About />
-                </React.Suspense>
-              }
-            />
-            <Route
-              path="/lazy"
-              element={
-                <React.Suspense fallback={<p>Loading Lazy Component...</p>}>
-                  <LazyComponent />
-                </React.Suspense>
-              }
-            />
-          </Routes>
-        </HashRouter>,
-      );
-
-      await assertNavigation(container, resolve, resolveLazy);
-    });
-
-    // eslint-disable-next-line jest/expect-expect
     it("RouterProvider", async () => {
       let { Home, About, LazyComponent, resolve, resolveLazy } =
         getComponents();
@@ -295,42 +228,6 @@ describe("Handles concurrent mode features during navigations", () => {
             <Route path="/lazy" element={<LazyComponent />} />
           </Routes>
         </MemoryRouter>,
-      );
-
-      await assertNavigation(container, resolve, resolveLazy);
-    });
-
-    // eslint-disable-next-line jest/expect-expect
-    it("BrowserRouter", async () => {
-      let { Home, About, resolve, LazyComponent, resolveLazy } =
-        getComponents();
-
-      let { container } = render(
-        <BrowserRouter window-={getWindow("/", true)}>
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/about" element={<About />} />
-            <Route path="/lazy" element={<LazyComponent />} />
-          </Routes>
-        </BrowserRouter>,
-      );
-
-      await assertNavigation(container, resolve, resolveLazy);
-    });
-
-    // eslint-disable-next-line jest/expect-expect
-    it("HashRouter", async () => {
-      let { Home, About, resolve, LazyComponent, resolveLazy } =
-        getComponents();
-
-      let { container } = render(
-        <HashRouter window-={getWindow("/", true)}>
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/about" element={<About />} />
-            <Route path="/lazy" element={<LazyComponent />} />
-          </Routes>
-        </HashRouter>,
       );
 
       await assertNavigation(container, resolve, resolveLazy);

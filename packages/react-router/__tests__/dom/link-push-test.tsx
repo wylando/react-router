@@ -92,23 +92,22 @@ describe("Link push and replace", () => {
       });
 
       expect(renderer.toJSON()).toMatchInlineSnapshot(`
-        <div>
-          <h1>
-            Home
-          </h1>
-          <a
-            data-discover="true"
-            href="/home?name=michael"
-            onClick={[Function]}
-            ref={[Function]}
-          >
-            Michael
-          </a>
-          <p>
-            PUSH
-          </p>
-        </div>
-      `);
+<div>
+  <h1>
+    Home
+  </h1>
+  <a
+    href="/home?name=michael"
+    onClick={[Function]}
+    ref={null}
+  >
+    Michael
+  </a>
+  <p>
+    PUSH
+  </p>
+</div>
+`);
     });
   });
 
@@ -148,23 +147,22 @@ describe("Link push and replace", () => {
       });
 
       expect(renderer.toJSON()).toMatchInlineSnapshot(`
-        <div>
-          <h1>
-            Home
-          </h1>
-          <a
-            data-discover="true"
-            href="/home#bio"
-            onClick={[Function]}
-            ref={[Function]}
-          >
-            Bio
-          </a>
-          <p>
-            PUSH
-          </p>
-        </div>
-      `);
+<div>
+  <h1>
+    Home
+  </h1>
+  <a
+    href="/home#bio"
+    onClick={[Function]}
+    ref={null}
+  >
+    Bio
+  </a>
+  <p>
+    PUSH
+  </p>
+</div>
+`);
     });
   });
 
@@ -209,23 +207,22 @@ describe("Link push and replace", () => {
       });
 
       expect(renderer.toJSON()).toMatchInlineSnapshot(`
-        <div>
-          <h1>
-            Home
-          </h1>
-          <a
-            data-discover="true"
-            href="/home"
-            onClick={[Function]}
-            ref={[Function]}
-          >
-            Home
-          </a>
-          <p>
-            REPLACE
-          </p>
-        </div>
-      `);
+<div>
+  <h1>
+    Home
+  </h1>
+  <a
+    href="/home"
+    onClick={[Function]}
+    ref={null}
+  >
+    Home
+  </a>
+  <p>
+    REPLACE
+  </p>
+</div>
+`);
     });
   });
 
@@ -272,23 +269,22 @@ describe("Link push and replace", () => {
       });
 
       expect(renderer.toJSON()).toMatchInlineSnapshot(`
-        <div>
-          <h1>
-            Home
-          </h1>
-          <a
-            data-discover="true"
-            href="/home"
-            onClick={[Function]}
-            ref={[Function]}
-          >
-            Home
-          </a>
-          <p>
-            PUSH
-          </p>
-        </div>
-      `);
+<div>
+  <h1>
+    Home
+  </h1>
+  <a
+    href="/home"
+    onClick={[Function]}
+    ref={null}
+  >
+    Home
+  </a>
+  <p>
+    PUSH
+  </p>
+</div>
+`);
     });
   });
 
