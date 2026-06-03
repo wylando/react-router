@@ -1,4 +1,4 @@
-import { splitCookiesString } from "set-cookie-parser";
+import { splitCookiesString } from "./split-cookies-string";
 
 import type { DataRouteMatch } from "../router/utils";
 import type { StaticHandlerContext } from "../router/router";
